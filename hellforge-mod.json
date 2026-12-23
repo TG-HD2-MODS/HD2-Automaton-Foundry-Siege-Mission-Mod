@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "siege.planetary-siege",
+  "name": "Planetary Siege",
+  "version": "0.0.2",
+  "description": "Work in progress: an Automaton foundry siege mission. Task 1 only: shared state and logging.",
+  "gameplay": true,
+  "code": {
+    "dll": "planetary_siege.dll",
+    "sdk": 20
+  }
+}
