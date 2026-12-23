@@ -19,7 +19,7 @@ Per owner request: check the release notes at the start of each session and repo
 
 ## Check of 2026-12-23: commit 18de8c3 (nightly of 2026-12-21, SDK 23)
 
-Compared with d118dd0 through HellForge's changelog and SDK headers: no mapped function was removed, and the mod compiles against both. Some enemy, ability and live-edit definitions moved from `hellforge_mod.h` to `hellforge_world.h` and `hellforge_provider.h`, so check includes when Tasks 8 and 10 start.
+Compared with d118dd0 through HellForge's changelog and SDK headers: no mapped function was removed, and the mod compiles against both. Some enemy, ability and live-edit definitions moved to headers that `hellforge_mod.h` includes, so no source change is needed.
 
 New and useful for this mod:
 
