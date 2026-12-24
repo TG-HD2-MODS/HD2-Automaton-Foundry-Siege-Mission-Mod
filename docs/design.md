@@ -290,7 +290,7 @@ Order by risk: objective completion (10), co-op visibility (16) and fortress lay
 2. Factory pieces brought over as map pieces. HellForge does the same kind of thing for level 11: it copies strongholds and Launch ICBM pieces and marks the copies as allowed on city maps. Marking copies of Halt Cyborg Production's pieces as allowed on ordinary maps is the same idea in another direction. Whether they fit the ground and load their models there is unknown.
 3. Factory parts spawned by our mod, if co-op can show them to everyone (`kit_outerwall_gate`, assembly terminals, clamps, crank, energy core).
 
-**The objective chain:** Launch ICBM is an ordinary-map mission that already runs on Automaton planets, so its steps are the safe base for the core. If Halt Cyborg Production's assembly unit works on ordinary maps (route 2), it replaces them, since it is the better match for a meltdown. The owner plays Halt Cyborg Production before we settle this.
+**The objective chain:** Launch ICBM's steps, restyled as the core meltdown, as in the approved design. It is an ordinary-map mission that already runs on Automaton planets. Halt Cyborg Production is at most a source of factory pieces for the look (route 2); the siege does not depend on it.
 
 ## Offering it without crowding out normal missions
 

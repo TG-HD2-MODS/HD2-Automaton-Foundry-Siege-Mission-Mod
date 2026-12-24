@@ -83,10 +83,6 @@ Verification convention (all tasks): there are no unit-test tools for in-game be
 - [ ] **Step 5: Seed `docs/nightly-dependencies.md` with the build tested (0.5.0-nightly.20261122, SDK 20, game 25480438) and the nightly-only features expected so far (skinned meshes, `TriggerAnimationEvent`/`SetAnimationVariable`, BC7 textures).**
 - [ ] **Step 6: Commit** `git add -A && git commit -m "feat: siege mod skeleton, state and message plumbing"`.
 
-### Before Task 2: the owner plays Halt Cyborg Production
-
-- [ ] In the "All planets open" war, play it on Cyberstan, at level 10 if possible, and note which steps and structures are worth having in the siege. This decides whether we try to bring its assembly unit to ordinary maps (Task 5, step 2). The base map no longer depends on it.
-
 ### Task 2: Offer the siege on every Automaton planet, recognise it, apply and restore live values (prototype 15)
 
 **Files:**
