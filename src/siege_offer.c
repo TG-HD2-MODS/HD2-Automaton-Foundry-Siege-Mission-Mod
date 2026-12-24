@@ -22,6 +22,9 @@
 #define AUTOMATONS 3u
 #define ICBM_ROW 0u
 #define ICBM_ID 3364196457u
+#define FACTORY_ROW 1u              /* the only Automaton mission for the factory map that isn't a finale */
+#define FACTORY_ID 1318263386u
+#define FACTORY_MAP 5u
 #define KIND_NORMAL 1u
 
 /* Mission rows the game ships switched off and lists in no operation, best first. Row 50 is HellForge's. */
@@ -38,7 +41,7 @@ typedef uintptr_t (*SelectMapGroupFn)(uintptr_t context, uintptr_t types, uintpt
 static uintptr_t g_game;
 static SelectMissionsFn g_select;
 static SelectMapGroupFn g_mapGroup;
-static _Atomic int g_row = -1;
+static _Atomic int g_row = -1, g_factoryRow = -1;
 static int g_rowTried;
 
 /* The hooks may run on any of the game's threads. Never held while calling the game or HellForge. */
@@ -57,7 +60,7 @@ static SiegeOp g_active;
 
 #define PLANETS 512u
 static uint8_t g_planetLogged[PLANETS], g_typesLogged[PLANETS];
-static _Atomic int g_strangers, g_playedLogged;
+static _Atomic int g_factoryPicks, g_strangers, g_playedLogged;
 static _Thread_local uint32_t t_planet = PLANETS; /* the planet whose missions this thread is generating */
 
 static uint32_t u32(const uint8_t* p) { uint32_t v; memcpy(&v, p, 4); return v; }
@@ -65,6 +68,7 @@ static int same(const SiegeOp* a, const SiegeOp* b) { return memcmp(a, b, sizeof
 static int peek(uintptr_t at, void* out, size_t size) { return siege_hf->read(at, out, size) == 0; }
 
 int siege_offer_row(void) { return atomic_load(&g_row); }
+int siege_offer_factory_row(void) { return atomic_load(&g_factoryRow); }
 
 /* ---- the siege's own mission row ---------------------------------------------------------------------------------- */
 
@@ -78,46 +82,52 @@ static int listed(uint32_t id)
     return 0;
 }
 
-/* Fills an unused row with a copy of Launch ICBM's, for the trigger level only. The row keeps its own id. */
-static void write_row(void)
+/* Fills unused row `chosen` with a copy of a normal Automaton mission's, for the trigger level only. The row keeps its
+ * own id. 1 done. */
+static int copy_row(int chosen, uint32_t from, uint32_t from_id, const char* key, const char* name)
 {
-    static uint8_t icbm[MISSION_SIZE], made[MISSION_SIZE], back[MISSION_SIZE];
-    int chosen = -1;
-    if (!peek(g_game + MISSIONS + ICBM_ROW * MISSION_SIZE, icbm, sizeof icbm) || u32(icbm) != ICBM_ID || !icbm[4] ||
-        icbm[8] != AUTOMATONS || icbm[0x34] != KIND_NORMAL) {
-        SIEGE_LOG("ROW_FAIL", "Launch ICBM is not in mission row %u as expected; the siege stays off", ICBM_ROW);
-        return;
+    static uint8_t made[MISSION_SIZE], back[MISSION_SIZE];
+    uint32_t row = kFreeRows[chosen].row, level = SIEGE_TRIGGER_LEVEL, text = 0;
+    if (!peek(g_game + MISSIONS + from * MISSION_SIZE, made, sizeof made) || u32(made) != from_id || !made[4] ||
+        made[8] != AUTOMATONS || made[0x34] != KIND_NORMAL) {
+        SIEGE_LOG("ROW_FAIL", "mission row %u is not the expected one; no copy for %s", from, name);
+        return 0;
     }
+    memcpy(made, &kFreeRows[chosen].id, 4);
+    memcpy(made + 0xC, &level, 4);
+    memcpy(made + 0x10, &level, 4);
+    if (siege_hf->size >= offsetof(HfApi, add_text) + sizeof siege_hf->add_text)
+        text = siege_hf->add_text(siege_mod_handle, key, name);
+    if (text) memcpy(made + 0x340, &text, 4);
+    uintptr_t at = g_game + MISSIONS + row * MISSION_SIZE;
+    if (siege_hf->write(at, made, sizeof made) || !peek(at, back, sizeof back) || memcmp(back, made, sizeof made)) {
+        SIEGE_LOG("ROW_FAIL", "mission row %u could not be written for %s", row, name);
+        return 0;
+    }
+    SIEGE_LOG("ROW_OK", "mission row %u (id %u) holds %s, level %u%s", row, kFreeRows[chosen].id, name, level,
+              text ? "" : ", under the copied mission's name (no add_text)");
+    return 1;
+}
+
+static void write_rows(void)
+{
+    int chosen[2] = {-1, -1};
     for (uint32_t i = 0; i < sizeof kFreeRows / sizeof *kFreeRows; i++) {
         uint8_t head[0x38];
         int ok = peek(g_game + MISSIONS + kFreeRows[i].row * MISSION_SIZE, head, sizeof head);
         int used = !ok || listed(kFreeRows[i].id);
         int free_row = ok && u32(head) == kFreeRows[i].id && !head[4] && head[8] == AUTOMATONS && !used;
-        SIEGE_LOG("SURVEY_ROW", "row %u id %u on %u kind %u levels %u-%u listed %d: %s", kFreeRows[i].row, ok ? u32(head) : 0u,
-                  ok ? head[4] : 0u, ok ? head[0x34] : 0u, ok ? u32(head + 0xC) : 0u, ok ? u32(head + 0x10) : 0u, used,
-                  free_row ? "free" : "in use");
-        if (free_row && chosen < 0) chosen = (int)i;
+        if (!free_row) SIEGE_LOG("ROW_USED", "mission row %u is in use", kFreeRows[i].row);
+        else if (chosen[0] < 0) chosen[0] = (int)i;
+        else if (chosen[1] < 0) chosen[1] = (int)i;
     }
-    if (chosen < 0) {
+    if (chosen[0] < 0) {
         SIEGE_LOG("ROW_FAIL", "no free mission row; the siege stays off");
         return;
     }
-    uint32_t row = kFreeRows[chosen].row, id = kFreeRows[chosen].id, level = SIEGE_TRIGGER_LEVEL, name = 0;
-    memcpy(made, icbm, sizeof made);
-    memcpy(made, &id, 4);
-    memcpy(made + 0xC, &level, 4);
-    memcpy(made + 0x10, &level, 4);
-    if (siege_hf->size >= offsetof(HfApi, add_text) + sizeof siege_hf->add_text)
-        name = siege_hf->add_text(siege_mod_handle, "siege_name", SIEGE_NAME);
-    if (name) memcpy(made + 0x340, &name, 4);
-    uintptr_t at = g_game + MISSIONS + row * MISSION_SIZE;
-    if (siege_hf->write(at, made, sizeof made) || !peek(at, back, sizeof back) || memcmp(back, made, sizeof made)) {
-        SIEGE_LOG("ROW_FAIL", "mission row %u could not be written; the siege stays off", row);
-        return;
-    }
-    atomic_store(&g_row, (int)row);
-    SIEGE_LOG("ROW_OK", "mission row %u (id %u) holds the siege, level %u, %s", row, id, level,
-              name ? "with its own name" : "named LAUNCH ICBM (no add_text)");
+    if (copy_row(chosen[0], ICBM_ROW, ICBM_ID, "siege_name", SIEGE_NAME)) atomic_store(&g_row, (int)kFreeRows[chosen[0]].row);
+    if (chosen[1] >= 0 && copy_row(chosen[1], FACTORY_ROW, FACTORY_ID, "siege_factory_name", SIEGE_FACTORY_NAME))
+        atomic_store(&g_factoryRow, (int)kFreeRows[chosen[1]].row);
 }
 
 /* ---- which operation gets it -------------------------------------------------------------------------------------- */
@@ -191,9 +201,9 @@ static uintptr_t select_missions(uintptr_t container, uintptr_t board, uintptr_t
     if (!operation || !peek(operation, row, sizeof row)) return count;
     SiegeOp op = op_of(row);
     t_planet = op.planet;
-    int siege = atomic_load(&g_row);
+    int siege = atomic_load(&g_row), slot = row[0x58], mine = slot == 0 ? siege : slot == 1 ? atomic_load(&g_factoryRow) : -1;
     uintptr_t template_index = (template_row - (g_game + TEMPLATES)) / TEMPLATE_SIZE;
-    if (siege < 0 || !rows || !(uint32_t)count || (uint32_t)count > MISSION_ROWS || row[0x58] != 0 ||
+    if (siege < 0 || mine < 0 || !rows || !(uint32_t)count || (uint32_t)count > MISSION_ROWS || 
         op.level != SIEGE_TRIGGER_LEVEL || !ordinary((uint32_t)template_index) || op.planet >= PLANETS) return count;
 
     int place = board_place(operation);
@@ -207,15 +217,16 @@ static uintptr_t select_missions(uintptr_t container, uintptr_t board, uintptr_t
         return count;
     }
     uint32_t was = rows[0];
-    rows[0] = (uint32_t)siege;
+    rows[0] = (uint32_t)mine;
     lock();
-    int log = place >= 0 && !g_planetLogged[op.planet];
-    if (place >= 0) g_planetLogged[op.planet] = 1;
+    int log = place >= 0 && !(g_planetLogged[op.planet] >> slot & 1);
+    if (place >= 0) g_planetLogged[op.planet] |= (uint8_t)(1u << slot);
     unlock();
     if (place < 0) log = atomic_fetch_add(&g_playedLogged, 1) < 12;
     if (log)
-        SIEGE_LOG("OFFER", "planet %u level %u template %u %s %d: first mission is the siege (was row %u, %u candidates)", op.planet,
-                  op.level, (unsigned)template_index, place < 0 ? "chosen operation" : "board place", place, was, (unsigned)count);
+        SIEGE_LOG("OFFER", "planet %u level %u template %u %s %d: mission %d is %s (was row %u, %u candidates)", op.planet,
+                  op.level, (unsigned)template_index, place < 0 ? "chosen operation" : "board place", place, slot + 1,
+                  slot ? "the factory map test" : "the siege", was, (unsigned)count);
     return 1;
 }
 
@@ -239,14 +250,24 @@ static uintptr_t select_map_group(uintptr_t context, uintptr_t types, uintptr_t 
                 for (uint32_t v = 0; v < 8; v++) {
                     uint8_t type = 0;
                     if (peek(variants + v * 0x11Cu + 0x940, &weight, 4) && weight > 0 && peek(variants + v * 0x11Cu + 0x958, &type, 1) &&
-                        type < 32) found |= 1u << type;
+                        type < 32) {
+                        found |= 1u << type;
+                        uint64_t id[2] = {0};
+                        if (type == FACTORY_MAP && peek(groups + g * 0x38u, id, sizeof id))
+                            SIEGE_LOG("SURVEY_FACTORY", "planet %u: group %u variant %u weight %.3f, group starts %016llx %016llx", planet, g, v,
+                                      (double)weight, (unsigned long long)id[0], (unsigned long long)id[1]);
+                    }
                 }
             }
             SIEGE_LOG("SURVEY_MAPS", "planet %u: normal %u colony %u city %u hive %u factory %u (%u groups, mask %x)", planet,
                       found >> 1 & 1, found >> 2 & 1, found >> 3 & 1, found >> 4 & 1, found >> 5 & 1, n, found);
         } else SIEGE_LOG("SURVEY_MAPS", "planet %u: its terrain data could not be read", planet);
     }
-    return g_mapGroup(context, types, count, seed, a5, a6);
+    uintptr_t group = g_mapGroup(context, types, count, seed, a5, a6);
+    uint8_t type = 0;
+    if ((uint32_t)count == 1 && types && peek(types, &type, 1) && type == FACTORY_MAP && atomic_fetch_add(&g_factoryPicks, 1) < 16)
+        SIEGE_LOG("FACTORY_PICK", "planet %u: asked for a factory map, the game answered %llx", planet, (unsigned long long)group);
+    return group;
 }
 
 /* ---- setup --------------------------------------------------------------------------------------------------------- */
@@ -277,7 +298,7 @@ void siege_offer_tick(void)
     /* Not earlier: HellForge's level 11 sets up its own mission rows while the game loads, and must not see this one. */
     if (g_game && !g_rowTried && siege_hf->game_state(siege_mod_handle) != HF_STATE_NONE) {
         g_rowTried = 1;
-        write_row();
+        write_rows();
     }
     for (int i = 0; i < 4; i++) { /* a few a frame */
         uint64_t key = 0;

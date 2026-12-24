@@ -16,7 +16,7 @@
 - Development level 10, one switch (`SIEGE_CFG.trigger_level`), moved to level 11 later; values that live in a difficulty row are re-applied then (60-minute timer, flags).
 - Hard mission timer 60 minutes (docs allow 1 to 75). Map size stays at its default (no large maps).
 - Offered on every Automaton planet, on that planet's own terrain, sky and weather (owner, 2026-12-24). An unused Automaton mission row holds the siege and one operation per planet offers it, as its first mission; every other mission stays as the game made it. Cyberstan offers it through one of its Megafactories.
-- Base map: an ordinary map with our fortress. Nothing in the design may depend on the factory map.
+- Base map: an ordinary map with our fortress. The factory map becomes an option only if Pre-Release Build 2 shows that it loads on ordinary planets and the owner picks it.
 - Approach has burning wire that explosions clear, always with a way round. Courtyard has furnace vents on a readable rhythm that burn Automatons too. Heat spreads from the core during the 90-second escape, slower than a moving player.
 - War messages when a foundry appears and when it falls are an optional extra through HD2-HEF. The mod must run without HEF.
 - Gate: four charges, two on the hinge points and two on the lock points, each charge identical, each point marked, a charge attaches to marked points only; carrier death drops the charge for re-pickup; pod re-call cooldown about 3 minutes, unlimited uses, never more than four loose charges; pod callable only within a radius of the gate and never after the gate falls.
@@ -92,14 +92,15 @@ Verification convention (all tasks): there are no unit-test tools for in-game be
 - Consumes: Task 1 state and logging.
 - Produces: `bool siege_active(void);` true only when the loaded mission is the container row at `SIEGE_CFG.trigger_level`; `void siege_mission_register(const HfApi* hf, HfMod* mod);`.
 
-- [ ] **Step 1: Survey, folded into Pre-Release Build 1.** Log: the unused Automaton rows (2, 9, 11, 19, 20) and which are still free with HellForge's level 11 running; the map types in each Automaton planet's terrain data; and the operations and missions the game builds per planet at the trigger level. This confirms or corrects the finding that only Cyberstan has the factory map (type 5). Record it in `docs/prototype-results.md`.
+- [x] **Step 1: Survey, folded into Pre-Release Build 1.** Log: the unused Automaton rows (2, 9, 11, 19, 20) and which are still free with HellForge's level 11 running; the map types in each Automaton planet's terrain data; and the operations and missions the game builds per planet at the trigger level. This confirms or corrects the finding that only Cyberstan has the factory map (type 5). Record it in `docs/prototype-results.md`.
 - [x] **Step 1a: Fill the chosen row** from Launch ICBM's (row 0): normal kind, ordinary maps, the trigger level only. Every machine does this at start. Check that the row is still unused first, and log and stop if it is not.
 - [x] **Step 1b: Offer it.** Hook `game + 0x11E5100`, after comparing the code there with the expected bytes. For an Automaton operation at the trigger level, answer with the siege's row for the first mission of the one operation chosen per planet, and call the game's function for everything else. Choose by the operation's place on the board, never by a local random number.
-- [ ] **Step 1c: Test the offer:** three Automaton planets with different ground each show exactly one siege at level 10 (`SIEGE_OFFER_OK`); their other missions, level 9, a city operation and a Terminid planet match the survey. Load the siege on each of the three and check that ground, sky and weather are the planet's own.
+- [x] **Step 1c: Test the offer (passed 2026-12-24; level 9 and a city operation were not compared):** three Automaton planets with different ground each show exactly one siege at level 10 (`SIEGE_OFFER_OK`); their other missions, level 9, a city operation and a Terminid planet match the survey. Load the siege on each of the three and check that ground, sky and weather are the planet's own.
 - [ ] **Step 1d: Test with a second machine** that the joining player gets the same mission. If not, send the host's choice over the message channel before going on.
-- [ ] **Step 1e: Cyberstan last.** Offer the siege from one Megafactory. If its map does not suit the fortress, leave Cyberstan out for now and tell the owner.
-- [ ] **Step 2: Implement `siege_active()` and register a mission-start handler that sets the stage to `SIEGE_APPROACH`; log `SIEGE_ACTIVE` on the container mission at level 10 and nothing elsewhere.**
-- [ ] **Step 3: Apply the 60-minute timer through `set_live` on the difficulty row only while active; restore the stored original on mission end, abort, wipe and quit.** Read the original with `get_live` first and keep it in a static.
+- [x] **Step 1e: Cyberstan.** Dropped: the owner said it does not matter that Cyberstan has no siege (2026-12-24).
+- [ ] **Step 1f: Does the factory map load on an ordinary planet?** Pre-Release Build 2 adds FACTORY MAP TEST, a copy of the factory mission's row, as the second mission of the siege's operation. Look at whether it loads, and whose ground and sky it has. Then the owner chooses the base map, and the entry goes away.
+- [x] **Step 2: Implement `siege_active()` and register a mission-start handler that sets the stage to `SIEGE_APPROACH`; log `SIEGE_ACTIVE` on the container mission at level 10 and nothing elsewhere.**
+- [x] **Step 3: The 60-minute timer.** Set in the running mission's own countdown on the host (`src/siege_timer.c`), not in a shared settings row, so there is nothing to restore. Checked in step 4.
 - [ ] **Step 4: Test:** (a) container mission at level 10 logs `SIEGE_ACTIVE` and the timer reads 60:00; (b) another mission at level 10 logs nothing and its timer is stock; (c) abort the siege to the ship, then start the other mission: timer is stock again (log `SIEGE_RESTORE_OK`); (d) squad wipe mid-siege, same check; (e) the container mission at level 9 does nothing.
 - [ ] **Step 5: Commit.**
 
@@ -113,7 +114,7 @@ Verification convention (all tasks): there are no unit-test tools for in-game be
 - Produces: `bool siege_complete_objective(uint32_t objective_slot);` `bool siege_start_extraction(void);` each returns false if the game refuses; `docs/prototype-results.md` records the verdict.
 
 - [ ] **Step 1: In the F8 editor and `mappings`, identify how the container mission's objectives are stored (the mission row and `SelectObjectives`); write the findings in `docs/sdk-notes.md`.**
-- [ ] **Step 2: Implement `siege_complete_objective` and `siege_start_extraction` by the mechanism found (a hook or a call on the named functions); gate them behind a debug key in a dev build.**
+- [ ] **Step 2 (first half in Pre-Release Build 2: F9 steps every main objective to its end, `src/siege_objectives.c`): Implement `siege_complete_objective` and `siege_start_extraction` by the mechanism found (a hook or a call on the named functions); gate them behind a debug key in a dev build.**
 - [ ] **Step 3: Test:** the debug key completes the container mission's main objective and the HUD shows it done; the second key makes the extraction pelican arrive; log `SIEGE_OBJ_OK` and `SIEGE_EXTRACT_OK`.
 - [ ] **Step 4: Decision gate.** If either fails after a time-box of one session, write "FAILED" in `docs/prototype-results.md`, stop, and report to the owner: the plan switches to the vanilla objective chain (charges and levers as set pieces, completion through the reskinned ICBM sequence), per the design's builder-check outcome.
 - [ ] **Step 5: Commit.**

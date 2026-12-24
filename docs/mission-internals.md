@@ -22,7 +22,7 @@ What it means here: the siege may not need a custom objective type. The first Ta
 
 ## Map types and planets (Tasks 2 and 5)
 
-Read on 2026-12-24 from HellForge's source, [HD2-HEF](https://github.com/HadePasianax/HD2-HEF) and HD2-Host-Operations. Not checked in game by this mod.
+Seen in game by this mod on 2026-12-24: the mission row, the pick at `0x11E5100`, the terrain groups and their map types, the unused rows, and the loaded mission's row and level. The rest is read from HellForge's source, [HD2-HEF](https://github.com/HadePasianax/HD2-HEF) and HD2-Host-Operations.
 
 - A mission row lists the map types it allows at +0x368 (count at +0x370): 1 normal, 2 colony, 3 city, 4 hive, 5 factory.
 - `0x11E5670` builds a planet's missions. For each one, `0x11E5100` picks the candidate rows, and `0x11E6800` checks faction, level, kind and whether the planet's terrain has an allowed map type.

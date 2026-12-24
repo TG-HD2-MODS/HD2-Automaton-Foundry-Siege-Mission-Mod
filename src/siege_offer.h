@@ -9,3 +9,6 @@ int siege_offer_install(void);
 void siege_offer_tick(void);
 /* The mission row that holds the siege, or -1 before it is written. */
 int siege_offer_row(void);
+
+/* The mission row of the factory map test entry (the same operation's second mission), or -1. */
+int siege_offer_factory_row(void);

@@ -1,8 +1,10 @@
 #include <stddef.h>
 #include "siege_cfg.h"
 #include "siege_mission.h"
+#include "siege_objectives.h"
 #include "siege_offer.h"
 #include "siege_state.h"
+#include "siege_timer.h"
 
 /* Task 1 self-test: once the game has loaded, write a stage and a tower count and read them back. */
 static void OnLoaded(HfMod* mod, HfEvent event, void* user)
@@ -36,6 +38,8 @@ static void OnGameUpdate(HfMod* mod, float dt, void* user)
 {
     siege_offer_tick();
     siege_mission_tick();
+    siege_timer_tick(dt);
+    siege_objectives_tick(dt);
 }
 
 HF_MOD_EXPORT int hellforge_mod_init(const HfApi* hf, HfMod* mod)

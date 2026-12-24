@@ -34,10 +34,10 @@ Automaton war foundry, a walled fortress. Turrets, artillery and shield generato
 
 The siege is offered on **every Automaton planet**, not only Cyberstan, and each siege is fought on that planet's own ground, under its own sky and weather. "Automaton planet" means any planet the Automatons hold in the war being played, so it follows the "All planets open" war too.
 
-- **Map:** an ordinary map with our own fortress on it. The game's factory maps look tied to Cyberstan (see "Factory maps and other planets").
+- **Map:** an ordinary map with our own fortress on it, unless the factory map turns out to load on ordinary planets and the owner picks it (see "Factory maps and other planets").
 - **How often:** at the siege's level, one operation per Automaton planet has the siege as its first mission. The planet's other operations, and that operation's other missions, stay as the game made them.
 - **Its own mission entry:** the siege uses a mission row that the game leaves unused, so no normal mission is removed from the pool.
-- **Cyberstan:** its missions come only from its eight Megafactories. One of them offers the siege, played on the factory map if that works.
+- **Cyberstan:** no siege there. The owner said that does not matter (2026-12-24).
 
 This replaces the earlier decision that the siege takes over an existing mission type.
 
@@ -274,9 +274,11 @@ Order by risk: objective completion (10), co-op visibility (16) and fortress lay
 - Costs and risks: undocumented layouts (rows have a fixed count of 25, so a new row may need free space or an existing row repurposed), unmapped mission and objective definitions, breakage on any game or HellForge update, and the work goes beyond the SDK. It would also make the siege a real, selectable mission without displacing one at level 11.
 - Plan: keep the decided container approach (reuse an existing row) for the prototypes, and add a stretch prototype (18) that tries to inject a copy of an operation row so the siege has its own entry on the war table. If it works, the container approach is replaced by it; if not, nothing is lost.
 
-## Factory maps and other planets (code and data read on 2026-12-24, nothing run)
+## Factory maps and other planets
 
-**Finding: the factory map looks tied to Cyberstan.**
+**In game, 2026-12-24: the factory map type is not only Cyberstan's.** All four ordinary Automaton planets the owner opened list it, so the game's own check would accept a factory mission there. Whether the map then loads, and with whose ground and sky, is what the FACTORY MAP TEST entry in Pre-Release Build 2 finds out. The owner chooses the base map after that.
+
+**What was read before that test, and is corrected by it: the factory map looked tied to Cyberstan.**
 
 - The game accepts a mission on a planet only if that planet's terrain data has a map of a type the mission allows. The factory is type 5.
 - A list of this build's terrains made by another mod marks only the Cyberstan ones as Megafactory. That is a label, not a check of every terrain's map types, so it is strong evidence and not proof. Task 2 reads the map types in the running game to settle it.
@@ -284,7 +286,7 @@ Order by risk: objective completion (10), co-op visibility (16) and fortress lay
 - A mod can lend a planet Cyberstan's terrain for one mission, and another mod does this kind of swap. The planet then looks like Cyberstan, which is not what the owner asked for.
 - Copying only the factory map type into another planet's terrain data might keep that planet's look. Nobody we know of has done it, and missing ground layers or a crash are likely risks. Not planned.
 
-**Chosen base: an ordinary map on the planet's own terrain.** The fortress is made in this order of preference:
+**Chosen base until then: an ordinary map on the planet's own terrain.** The fortress is made in this order of preference:
 
 1. The game's own Automaton fortress, which it already places on ordinary maps as a stronghold, extended with our gate, inner wall and core.
 2. Factory pieces brought over as map pieces. HellForge does the same kind of thing for level 11: it copies strongholds and Launch ICBM pieces and marks the copies as allowed on city maps. Marking copies of Halt Cyborg Production's pieces as allowed on ordinary maps is the same idea in another direction. Whether they fit the ground and load their models there is unknown.
