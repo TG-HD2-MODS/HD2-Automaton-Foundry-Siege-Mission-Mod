@@ -1,12 +1,12 @@
 {
   "format": 1,
   "id": "siege.planetary-siege",
-  "name": "Planetary Siege",
-  "version": "0.0.2",
-  "description": "Work in progress: an Automaton foundry siege mission. Task 1 only: shared state and logging.",
+  "name": "Automaton Foundry Siege",
+  "version": "0.1.0",
+  "description": "Pre-Release Build 1. Offers the siege on every Automaton planet at level 10. The mission itself is still a plain Launch ICBM.",
   "gameplay": true,
   "code": {
     "dll": "planetary_siege.dll",
-    "sdk": 20
+    "sdk": 23
   }
 }

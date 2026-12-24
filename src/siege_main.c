@@ -1,3 +1,7 @@
+#include <stddef.h>
+#include "siege_cfg.h"
+#include "siege_mission.h"
+#include "siege_offer.h"
 #include "siege_state.h"
 
 /* Task 1 self-test: once the game has loaded, write a stage and a tower count and read them back. */
@@ -19,13 +23,30 @@ static void OnLoaded(HfMod* mod, HfEvent event, void* user)
     siege_towers_set(0);
 }
 
+static void OnGameLoaded(HfMod* mod, HfEvent event, void* user)
+{
+    OnLoaded(mod, event, user);
+    int off = siege_offer_install();
+    if (siege_hf->size >= offsetof(HfApi, set_status) + sizeof siege_hf->set_status)
+        siege_hf->set_status(mod, off ? SIEGE_BUILD ": off, this game or HellForge build is not supported"
+                                      : SIEGE_BUILD ": the siege is offered on Automaton planets at level 10");
+}
+
+static void OnGameUpdate(HfMod* mod, float dt, void* user)
+{
+    siege_offer_tick();
+    siege_mission_tick();
+}
+
 HF_MOD_EXPORT int hellforge_mod_init(const HfApi* hf, HfMod* mod)
 {
     if (siege_state_init(hf, mod) != 0) {
         hf->log(mod, "SIEGE_BOOT_FAIL this HellForge build has no shared table (share_set/share_get)");
         return 1;
     }
-    SIEGE_LOG("BOOT", "siege mod loaded, SDK %u", (unsigned)hf->version);
-    hf->on(mod, HF_EVENT_GAME_LOADED, OnLoaded, NULL);
+    SIEGE_LOG("BOOT", SIEGE_BUILD " loaded, SDK %u", (unsigned)hf->version);
+    siege_mission_init();
+    hf->on(mod, HF_EVENT_GAME_LOADED, OnGameLoaded, NULL);
+    if (!hf->on_game_thread(mod, OnGameUpdate, NULL)) SIEGE_LOG("BOOT_FAIL", "no game thread callback; the siege stays off");
     return 0;
 }

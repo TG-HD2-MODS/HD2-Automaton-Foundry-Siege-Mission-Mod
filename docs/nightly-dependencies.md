@@ -26,4 +26,5 @@ New and useful for this mod:
 - `InteractableComponentData` and `InteractableMinigameComponentData` by name: prompts for the charges and the levers (Tasks 11 and 12).
 - `find_entities`: living enemies within a radius, for the courtyard cap (Task 10). SDK 22.
 - `play_effect` with `HF_EFFECT_SHARED`: effects that every machine plays (Tasks 6, 14 and 15). SDK 22.
+- `add_text`: the siege's own name on the war table (Task 2). SDK 23. Without it the mission is named LAUNCH ICBM.
 - `hf_on_animation`: a game event for each animation event (Task 9).
