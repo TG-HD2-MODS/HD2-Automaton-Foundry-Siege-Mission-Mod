@@ -10,7 +10,7 @@ A HellForge code mod for Helldivers 2: a siege on a walled Automaton war foundry
 2. In the HellForge launcher, open the Mods page and turn on "Planetary Siege". HellForge builds it from `src/`.
 3. Press PLAY and load to the ship.
 
-To check that it works, open `mod-siege.planetary-siege.log` in the session's log folder. It should have a `SIEGE_BOOT` line, then `SIEGE_STATE_OK`.
+To check that it works, open `mod-siege.planetary-siege.log` in the session's log folder. It should have a `SIEGE_BOOT` line, then `SIEGE_STATE_OK`. HellForge's logs show your time zone, and some of its session files show your Windows user name in folder paths. Take both out before you post them in public.
 
 Needs HellForge 0.6.0-nightly.20261207 or newer. Everyone in the lobby needs the mod.
 
