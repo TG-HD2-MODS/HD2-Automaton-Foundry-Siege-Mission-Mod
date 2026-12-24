@@ -20,6 +20,18 @@ What it means here: the siege may not need a custom objective type. The first Ta
 - 50 mission rows are not used by any operation. An unused Automaton row could hold the siege without replacing a mission.
 - [HD2-Host-Operations](https://github.com/cainiao524/HD2-Host-Operations) lets a host pick a mission by id. Its notes say every player then needs the same mod.
 
+## Map types and planets (Tasks 2 and 5)
+
+Read on 2026-12-24 from HellForge's source, [HD2-HEF](https://github.com/HadePasianax/HD2-HEF) and HD2-Host-Operations. Not checked in game by this mod.
+
+- A mission row lists the map types it allows at +0x368 (count at +0x370): 1 normal, 2 colony, 3 city, 4 hive, 5 factory.
+- `0x11E5670` builds a planet's missions. For each one, `0x11E5100` picks the candidate rows, and `0x11E6800` checks faction, level, kind and whether the planet's terrain has an allowed map type.
+- A planet's terrain has groups of up to eight map variants (0x11C bytes each), with the weight at +0x940 and the map type at +0x958. A variant counts only if its weight is above zero.
+- Cyberstan (planet 260) builds its missions from its eight Megafactory regions, not from the planet. Automaton operations 13 and 14 belong to it.
+- Ordinary Automaton planets use operations 8 (defense) and 9. Launch ICBM (row 0, levels 3 and up) is in both.
+- Unused, switched-off, normal-kind Automaton rows for levels 10 and 11: 2, 9, 11, 19, 20. HellForge uses row 50.
+- Automaton strongholds are group `0x14602D82` of set `0x495D456D`. HellForge copies them with map type 3 so that cities accept them.
+
 ## Map pieces (Task 5)
 
 - The game builds a map from "stamps", which are pre-made level pieces. `GenerateMissionStampList` (`0xF8E530`) lists them for a mission, `GenerateObjectiveLocations` (`0xF8F1D0`) places objectives and `SpreadLocations` (`0xF7C310`) spreads them out.

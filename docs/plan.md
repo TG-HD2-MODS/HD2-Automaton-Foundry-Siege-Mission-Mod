@@ -15,7 +15,10 @@
 - Never hard-locked to solo: per-player state, host checks through the SDK's `is_authority`, shared state over the mod message channel from the first task. Any solo-test toggle is a debug aid that defaults off.
 - Development level 10, one switch (`SIEGE_CFG.trigger_level`), moved to level 11 later; values that live in a difficulty row are re-applied then (60-minute timer, flags).
 - Hard mission timer 60 minutes (docs allow 1 to 75). Map size stays at its default (no large maps).
-- Siege = an existing Automaton mission row used as a container; it displaces that mission at its level. Stretch task 17 tries a real board entry.
+- Offered on every Automaton planet, on that planet's own terrain, sky and weather (owner, 2026-12-24). An unused Automaton mission row holds the siege and one operation per planet offers it, as its first mission; every other mission stays as the game made it. Cyberstan offers it through one of its Megafactories.
+- Base map: an ordinary map with our fortress. Nothing in the design may depend on the factory map.
+- Approach has burning wire that explosions clear, always with a way round. Courtyard has furnace vents on a readable rhythm that burn Automatons too. Heat spreads from the core during the 90-second escape, slower than a moving player.
+- War messages when a foundry appears and when it falls are an optional extra through HD2-HEF. The mod must run without HEF.
 - Gate: four charges, two on the hinge points and two on the lock points, each charge identical, each point marked, a charge attaches to marked points only; carrier death drops the charge for re-pickup; pod re-call cooldown about 3 minutes, unlimited uses, never more than four loose charges; pod callable only within a radius of the gate and never after the gate falls.
 - Shield: one-way dome, blocks fire, artillery, orbitals and eagles from outside, passes fire from inside, pods and walking players pass; drops only when both generators are destroyed; generators far tougher than the Helldivers' relay (relay durability field is 4000).
 - Mortars target only players outside the outer walls, per player, resuming if they leave again; they stop when the meltdown starts.
@@ -34,6 +37,8 @@
 - A charge is destroyed or a carrier dies somewhere unreachable: the re-call must always recover the gate step.
 - The general is killed by splash, falls out of the map, or its corpse despawns before the kill hook runs: the 5-minute fallback must still unlock the terminal.
 - The mission is entered at a level or row other than the switch: the siege logic must stay off and nothing may change.
+- Terminid, Illuminate and Super Earth planets, city operations, and other levels must have exactly the missions they have without the mod.
+- A planet changes hands while its siege is on offer, or a joining player has a different war: nobody may load a different mission from the host.
 
 ---
 
@@ -45,6 +50,8 @@ Mod folder `mods/siege/` (created by HellForge's new-mod flow, then `git init`):
 - `src/siege_cfg.h`: `SIEGE_CFG` constants (trigger level, mission row, radii, caps, times).
 - `src/siege_log.h`: `SIEGE_LOG(tag, fmt, ...)` macro writing `SIEGE_<tag>` lines to the mod log.
 - `src/siege_state.c/.h`: host-authoritative stage machine and counters, message-channel sync.
+- `src/siege_offer.c`: put the siege on every Automaton planet, one operation each.
+- `src/siege_hazards.c`: burning wire, furnace vents and the escape heat.
 - `src/siege_mission.c`: recognise the siege mission, apply and restore live difficulty values.
 - `src/siege_objectives.c`: objective completion and extraction control.
 - `src/siege_fortress.c`: place walls, gate, generators, core from existing structures.
@@ -76,16 +83,25 @@ Verification convention (all tasks): there are no unit-test tools for in-game be
 - [ ] **Step 5: Seed `docs/nightly-dependencies.md` with the build tested (0.5.0-nightly.20261122, SDK 20, game 25480438) and the nightly-only features expected so far (skinned meshes, `TriggerAnimationEvent`/`SetAnimationVariable`, BC7 textures).**
 - [ ] **Step 6: Commit** `git add -A && git commit -m "feat: siege mod skeleton, state and message plumbing"`.
 
-### Task 2: Recognise the siege mission, apply and restore live values (prototype 15)
+### Before Task 2: the owner plays Halt Cyborg Production
+
+- [ ] In the "All planets open" war, play it on Cyberstan, at level 10 if possible, and note which steps and structures are worth having in the siege. This decides whether we try to bring its assembly unit to ordinary maps (Task 5, step 2). The base map no longer depends on it.
+
+### Task 2: Offer the siege on every Automaton planet, recognise it, apply and restore live values (prototype 15)
 
 **Files:**
-- Create: `src/siege_mission.c`, `src/siege_mission.h`; Modify: `src/siege_cfg.h`, `src/siege_main.c`
+- Create: `src/siege_offer.c`, `src/siege_mission.c`, `src/siege_mission.h`; Modify: `src/siege_cfg.h`, `src/siege_main.c`
 
 **Interfaces:**
 - Consumes: Task 1 state and logging.
 - Produces: `bool siege_active(void);` true only when the loaded mission is the container row at `SIEGE_CFG.trigger_level`; `void siege_mission_register(const HfApi* hf, HfMod* mod);`.
 
-- [ ] **Step 1: Find the container row.** In the F8 editor list the Automaton mission rows and difficulty row 10; record a candidate (least-used Automaton mission) in `docs/prototype-results.md`, with the row id and what `get_live` reports.
+- [ ] **Step 1: Read-only survey build.** Log, without changing anything: the unused Automaton rows (2, 9, 11, 19, 20) and which are still free with HellForge's level 11 running; the map types in each Automaton planet's terrain data; and the operations and missions the game builds per planet at the trigger level. This confirms or corrects the finding that only Cyberstan has the factory map (type 5). Record it in `docs/prototype-results.md`.
+- [ ] **Step 1a: Fill the chosen row** from Launch ICBM's (row 0): normal kind, ordinary maps, the trigger level only. Every machine does this at start. Check that the row is still unused first, and log and stop if it is not.
+- [ ] **Step 1b: Offer it.** Hook `game + 0x11E5100`, after comparing the code there with the expected bytes. For an Automaton operation at the trigger level, answer with the siege's row for the first mission of the one operation chosen per planet, and call the game's function for everything else. Choose by the operation's place on the board, never by a local random number.
+- [ ] **Step 1c: Test the offer:** three Automaton planets with different ground each show exactly one siege at level 10 (`SIEGE_OFFER_OK`); their other missions, level 9, a city operation and a Terminid planet match the survey. Load the siege on each of the three and check that ground, sky and weather are the planet's own.
+- [ ] **Step 1d: Test with a second machine** that the joining player gets the same mission. If not, send the host's choice over the message channel before going on.
+- [ ] **Step 1e: Cyberstan last.** Offer the siege from one Megafactory. If its map does not suit the fortress, leave Cyberstan out for now and tell the owner.
 - [ ] **Step 2: Implement `siege_active()` and register a mission-start handler that sets the stage to `SIEGE_APPROACH`; log `SIEGE_ACTIVE` on the container mission at level 10 and nothing elsewhere.**
 - [ ] **Step 3: Apply the 60-minute timer through `set_live` on the difficulty row only while active; restore the stored original on mission end, abort, wipe and quit.** Read the original with `get_live` first and keep it in a static.
 - [ ] **Step 4: Test:** (a) container mission at level 10 logs `SIEGE_ACTIVE` and the timer reads 60:00; (b) another mission at level 10 logs nothing and its timer is stock; (c) abort the siege to the ship, then start the other mission: timer is stock again (log `SIEGE_RESTORE_OK`); (d) squad wipe mid-siege, same check; (e) the container mission at level 9 does nothing.
@@ -131,8 +147,8 @@ Verification convention (all tasks): there are no unit-test tools for in-game be
 - Produces: `typedef struct {float gate[3]; float core[3]; float gen[2][3]; float tower[4][3]; float outer_radius;} SiegeSite;` `const SiegeSite* siege_site(void);` filled when the mission starts.
 
 - [ ] **Step 1: In the F8 editor, inspect the container mission's map and the city-strongholds and heavy-artillery flags of the level row; list which existing walled Automaton structures can serve as outer wall, gate, inner wall and core in `docs/prototype-results.md`.**
-- [ ] **Step 2: Choose a placement strategy (anchor the fortress on the mission's objective position; spawn Command Bunker, Gatekeeper, Cooling Tower, Bulk Fabricator and wall pieces around it with `siege_spawn`).**
-- [ ] **Step 3: Test:** at mission start the mod logs `SIEGE_SITE_OK` with all `SiegeSite` positions non-zero; a screenshot shows a walled enclosure with a gate and a core. Repeat on two different maps.
+- [ ] **Step 2: Choose a placement strategy, trying these in order:** (a) the game's own Automaton stronghold from ordinary maps, placed at the mission's objective, with our gate, inner wall and core added; (b) copies of Halt Cyborg Production's map pieces marked as allowed on ordinary maps, the way HellForge does it for city strongholds; (c) Command Bunker, Gatekeeper, Cooling Tower, Bulk Fabricator, `kit_outerwall_gate` and wall pieces placed with `siege_spawn`. Time-box (b) to one session.
+- [ ] **Step 3: Test:** at mission start the mod logs `SIEGE_SITE_OK` with all `SiegeSite` positions non-zero; a screenshot shows a walled enclosure with a gate and a core. Repeat on at least four Automaton planets with clearly different ground (for example arid, tundra, swamp and magma), checking that the walls sit on the ground and the gate can be reached.
 - [ ] **Step 4: Commit.**
 
 ### Task 6: Shield dome and generators (prototypes 4 and 5)
@@ -286,6 +302,29 @@ Verification convention (all tasks): there are no unit-test tools for in-game be
 - [ ] **Step 5: If blast size is wrong, adjust `SIEGE_CFG.meltdown_radius` and `meltdown_seconds` and rerun.**
 - [ ] **Step 6: Commit.**
 
+### Task 15a: Burning wire, furnace vents and escape heat (owner's additions)
+
+**Files:**
+- Create: `src/siege_hazards.c`, `.h`
+
+**Interfaces:**
+- Consumes: Task 5 site, Task 10 courtyard, Task 15 meltdown start.
+- Produces: `void siege_heat_start(void);` called by `siege_meltdown_start`.
+
+- [ ] **Step 1: One shared "burn everything in this area" routine**, run by the host about four times a second with HellForge's `apply_status` (`HF_STATUS_FIRE`). It treats players and Automatons alike. Check whether the finder call it needs exists in the oldest HellForge version we support (`find_entities` needs SDK 22).
+- [ ] **Step 2: Burning wire.** Belts across the approach, each made of short sections. An explosion near a section removes it for everyone. Leave at least one open way round.
+- [ ] **Step 3: Furnace vents.** Four to six in the courtyard (starting guess), on a fixed rhythm with a warning before each burst. Look at the existing `hazard_vent_01` structure first.
+- [ ] **Step 4: Escape heat.** From the meltdown's start, a burning area grows from the core to the blast radius over the 90 seconds, slower than a walking player on the way out.
+- [ ] **Step 5: Test:** wire burns, and a grenade opens a path for a second player too (`SIEGE_WIRE_OK`); a vent kills an Automaton that a player lured over it (`SIEGE_VENT_OK`); a player who runs at once is never touched by the heat, and one who waits is (`SIEGE_HEAT_OK`).
+- [ ] **Step 6: Commit.**
+
+### Task 15b: War messages (owner's addition, optional extra)
+
+- [ ] **Step 1: Look again for a way to show a war message with HellForge alone.** If there is none, use HD2-HEF when it is installed and skip the messages when it is not. List HEF as optional, not required, in the README.
+- [ ] **Step 2: "Foundry found"** once per planet when the squad looks at a planet that offers the siege, and **"foundry destroyed"** when the siege is won. The host decides, and every player sees the same text.
+- [ ] **Step 3: Test** with HEF, without HEF, and with a second player.
+- [ ] **Step 4: Commit.**
+
 ### Task 16: Combined runs and performance (prototype 17 and combined prototypes)
 
 **Files:**
@@ -301,7 +340,9 @@ Verification convention (all tasks): there are no unit-test tools for in-game be
 - [ ] **Step 5: Run the Review Focus cases: disconnect and rejoin mid-siege, squad wipe, mission abort, the general killed out of bounds, and a non-siege mission at level 10; all must pass.**
 - [ ] **Step 6: Commit and write a short summary of what works, what failed and what to change.**
 
-### Task 17: Stretch, a real board entry (prototype 18)
+### Task 17: Stretch, an operation of its own (prototype 18)
+
+Task 2 already gives the siege its own mission entry. This task only adds a separate operation card for it, and can be dropped if Task 2 feels right in play.
 
 **Files:**
 - Create: `src/siege_board.c`, `.h`
