@@ -1,6 +1,6 @@
 /* Runs the offer against a made-up copy of the game's tables. Not part of the mod.
  * cc -std=gnu11 '-D__declspec(x)=' -I<HellForge>/native/mod-sdk -Isrc tests/offer_test.c src/siege_offer.c src/siege_mission.c src/siege_timer.c
- * src/siege_objectives.c src/siege_state.c -o offer_test
+ * src/siege_objectives.c src/siege_state.c src/siege_hazards.c src/siege_messages.c src/siege_trial.c src/siege_props.c -lm -o offer_test
  * Run it twice: ./offer_test and ./offer_test known */
 #include <stdarg.h>
 #include <stdio.h>
@@ -55,6 +55,7 @@ static uint32_t AddText(HfMod* m, const char* k, const char* t) { return 0xABCD1
 static int Subscribe(HfMod* m, uint32_t kind, HfListener l, void* u, int32_t p)
 { if (kind == HF_ON_MISSION_START) started = l; if (kind == HF_ON_MISSION_END) ended = l; return 1; }
 
+static uintptr_t NoFunction(HfMod* m, const char* n) { return 0; }
 static void put(uint8_t* p, uint32_t v) { memcpy(p, &v, 4); }
 static uint8_t* mission(int r) { return game + 0x3773420 + r * 0x380; }
 static void row(int r, uint32_t id, int on, int lo, int hi)
@@ -89,7 +90,7 @@ int main(int argc, char** argv)
     game = calloc(1, 0x3900000); board = calloc(1, 0x200000); exe = calloc(1, 0x1A20000);
     api.size = sizeof api; api.version = 23; api.log = Log; api.module_base = Base; api.read = Read; api.write = Write; api.hook = Hook;
     api.code_matches = Code; api.game_state = State; api.session = Session; api.share_set = ShareSet; api.share_get = ShareGet;
-    api.add_text = AddText; api.read_code = CodeBytes; api.subscribe = Subscribe;
+    api.add_text = AddText; api.read_code = CodeBytes; api.subscribe = Subscribe; api.function = NoFunction;
     siege_hf = &api;
     HfMod* mod = (HfMod*)&(const HfApi*){&api}; siege_mod_handle = mod;
     *(uint8_t**)(game + 0x347CEE8) = board;
@@ -191,6 +192,9 @@ int main(int argc, char** argv)
         for (int i = 0; i < 400; i++) siege_objectives_tick(0.02f);
         key = 1; for (int i = 0; i < 400; i++) siege_objectives_tick(0.02f); key = 0;
         CHECK(strstr(logs, "SIEGE_OBJ_OK all 1 main objectives are complete after 5 steps"));
+        CHECK(!strstr(logs, "SIEGE_WON"));
+        ended(mod, &e.info, NULL);
+        CHECK(strstr(logs, "SIEGE_WON"));
         puts(strstr(logs, "SIEGE_OBJ_CODE")); puts("ALL PASSED (known code)");
         return 0;
     }
@@ -199,7 +203,7 @@ int main(int argc, char** argv)
     key = 1; siege_objectives_tick(0.02f); key = 0; siege_objectives_tick(0.02f);
     CHECK(strstr(logs, "SIEGE_OBJ_WAIT") && !strstr(logs, "SIEGE_OBJ_STEP")); /* unknown code is never called */
 
-    ended(mod, &e.info, NULL); CHECK(!siege_active());
+    ended(mod, &e.info, NULL); CHECK(!siege_active() && !strstr(logs, "SIEGE_WON")); /* left without winning */
     *left = 2400; level[0x10A] = 0; started(mod, &e.info, NULL); siege_mission_tick(); CHECK(!siege_active() && strstr(logs, "SIEGE_OTHER_MISSION"));
     for (int i = 0; i < 500; i++) siege_timer_tick(0.02f);
     CHECK(*left == 2400 && strstr(logs, "SIEGE_TIMER_OTHER"));

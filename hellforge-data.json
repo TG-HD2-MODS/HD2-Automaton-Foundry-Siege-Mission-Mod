@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "patches": [
+    {
+      "archives": ["dbd9381f9ea9788f", "047c26f2f11d253e"],
+      "resources": [
+        { "texture": "textures/hazard_data.png", "name": "tg/siege/hazard/base_data", "format": "bc3" },
+        { "texture": ["textures/hazard_zones_0.png", "textures/hazard_zones_1.png"], "name": "tg/siege/hazard/id_masks", "format": "rgba8" },
+        { "type": "texture", "copy": "0xBABD338977FAA2FF", "name": "tg/siege/hazard/lut",
+          "lut": { "zonesFrom": 0, "rows": {
+            "0": { "0": [0.16, 0.165, 0.17] },
+            "1": { "0": [0.12, 0.045, 0.02] },
+            "2": { "0": [0.32, 0.018, 0.012] },
+            "3": { "0": [1.0, 0.22, 0.02] },
+            "4": { "0": [0.02, 0.02, 0.022] } } } },
+        { "type": "material", "copy": "0x7F112ACD09A5E523", "name": "tg/siege/hazard/m_hazard",
+          "replace": [{ "from": "0xBABD338977FAA2FF", "to": "tg/siege/hazard/lut" }],
+          "textures": { "base_data": "tg/siege/hazard/base_data", "id_masks_array": "tg/siege/hazard/id_masks" } },
+        { "model": "models/wire.glb", "name": "tg/siege/hazard/wire", "materials": { "Hazard": "tg/siege/hazard/m_hazard" } },
+        { "model": "models/vent.glb", "name": "tg/siege/hazard/vent", "materials": { "Hazard": "tg/siege/hazard/m_hazard" } }
+      ]
+    }
+  ]
+}

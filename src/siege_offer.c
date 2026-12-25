@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "siege_cfg.h"
+#include "siege_messages.h"
 #include "siege_offer.h"
 #include "siege_state.h"
 
@@ -222,6 +223,7 @@ static uintptr_t select_missions(uintptr_t container, uintptr_t board, uintptr_t
     int log = place >= 0 && !(g_planetLogged[op.planet] >> slot & 1);
     if (place >= 0) g_planetLogged[op.planet] |= (uint8_t)(1u << slot);
     unlock();
+    if (place >= 0 && slot == 0) siege_messages_found(op.planet);
     if (place < 0) log = atomic_fetch_add(&g_playedLogged, 1) < 12;
     if (log)
         SIEGE_LOG("OFFER", "planet %u level %u template %u %s %d: mission %d is %s (was row %u, %u candidates)", op.planet,

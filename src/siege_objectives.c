@@ -29,8 +29,8 @@ typedef struct Objective { uint32_t id, step, steps, state, kind; } Objective;
 
 __declspec(dllimport) short GetAsyncKeyState(int key);
 
-static int g_proved, g_listed, g_running, g_calls, g_same, g_down;
-static float g_seconds, g_nextLook, g_nextStep; /* since the mission loaded */
+static int g_proved, g_listed, g_running, g_calls, g_same, g_down, g_won;
+static float g_seconds, g_nextLook, g_nextStep, g_nextWon; /* since the mission loaded */
 
 static int peek(uintptr_t at, void* out, size_t size) { return siege_hf->read(at, out, size) == 0; }
 
@@ -122,7 +122,18 @@ static void step(uintptr_t game)
               after[i].step, before[i].steps, before[i].state, after[i].state);
 }
 
-void siege_objectives_start(void) { g_seconds = g_nextStep = 0; g_nextLook = 5; g_listed = g_running = g_calls = g_same = 0; g_down = 1; }
+int siege_objectives_won(void) { return g_won; }
+
+static void look_for_win(uintptr_t game)
+{
+    static Objective o[MOST];
+    uintptr_t manager = 0;
+    uint32_t count = list(game, &manager, o), mains = 0, done = 0;
+    for (uint32_t i = 0; i < count; i++) if (o[i].kind == 0) { mains++; done += o[i].state == DONE; }
+    g_won = mains && done == mains;
+}
+
+void siege_objectives_start(void) { g_seconds = g_nextStep = g_nextWon = 0; g_won = 0; g_nextLook = 5; g_listed = g_running = g_calls = g_same = 0; g_down = 1; }
 void siege_objectives_stop(void) { stop(); }
 
 void siege_objectives_tick(float dt)
@@ -142,6 +153,7 @@ void siege_objectives_tick(float dt)
             SIEGE_LOG("OBJECTIVE", "%u of %u: id %u class %u step %u of %u state %u", i + 1, count, o[i].id, o[i].kind, o[i].step, o[i].steps, o[i].state);
         if (count) prove(game);
     }
+    if (g_listed && !g_won && g_seconds >= g_nextWon) { g_nextWon = g_seconds + 1; look_for_win(game); }
     int down = (GetAsyncKeyState(SIEGE_TEST_KEY) & 0x8000) != 0, pressed = down && !g_down;
     g_down = down;
     if (pressed && !g_running) {

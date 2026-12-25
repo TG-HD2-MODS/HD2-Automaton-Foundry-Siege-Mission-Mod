@@ -2,8 +2,8 @@
   "format": 1,
   "id": "siege.planetary-siege",
   "name": "Automaton Foundry Siege",
-  "version": "0.2.0",
-  "description": "Pre-Release Build 2. The siege is offered on Automaton planets at level 10, with a 60-minute timer. The mission itself is still a plain Launch ICBM. Also adds a test entry for the factory map.",
+  "version": "0.3.0",
+  "description": "Pre-Release Build 3. The siege is offered on Automaton planets at level 10, with a 60-minute timer. The mission itself is still a plain Launch ICBM. Also adds burning wire, furnace vents, spreading heat and war messages, and a test entry for the factory map.",
   "gameplay": true,
   "code": {
     "dll": "planetary_siege.dll",

@@ -43,14 +43,14 @@ This replaces the earlier decision that the siege takes over an existing mission
 
 ## Accepted additions (owner, 2026-12-24)
 
-All four are untested.
+All four are built in Pre-Release Build 3 and untested in the game.
 
 1. **Burning wire on the approach.** Belts of wire that burn anyone who walks through. An explosion clears a path, so the squad can go around, pay in health, or spend grenades and rockets. There is always a slower way round without explosives.
 2. **Furnace vents in the courtyard.** Vents that fire on a steady rhythm with a visible and audible warning. They burn the Automatons as well as the squad, so luring a wave over them pays off.
 3. **Spreading heat during the escape.** In the 90 seconds after the meltdown starts, heat spreads outward from the core and burns whoever falls behind. It must always be slower than a player who keeps moving, and it stays inside the blast area.
 4. **War messages.** One message when a foundry appears on a planet and one when it falls. The first shows once per planet when the squad looks at it, so that many planets don't all announce at once. The mod must work without these messages.
 
-Burn damage needs only HellForge's own `apply_status`. War messages have no HellForge mod call that we have found. HD2-HEF offers them, so HEF would be an optional extra for the messages, not a requirement.
+Burn damage needs only HellForge's own `apply_status`. The war messages are a banner of our own through HellForge's `ui_open`, in the game's style, so HD2-HEF is not needed for them.
 
 ## Layout
 

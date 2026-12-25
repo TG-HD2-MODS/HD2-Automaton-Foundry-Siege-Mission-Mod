@@ -7,6 +7,8 @@
 | 2. Timer, step 3 (Pre-Release Build 2) | Yes, 2026-12-24 | Not yet | `tests/offer_test.c` passes: an hour in the siege, set again if the mission resets it, another mission keeps its own |
 | 3. Objectives from our own code (Pre-Release Build 2) | Yes, 2026-12-24 | Not yet | `tests/offer_test.c known` passes with a stand-in for the game's function. The mod calls the game's function only if its code calls the completion function the notes describe |
 | 5. Factory map on an ordinary planet (Pre-Release Build 2) | Yes, 2026-12-24 | Not yet | The FACTORY MAP TEST entry. See the survey ruling below |
+| 15a. Wire, vents and heat (Pre-Release Build 3) | Yes, 2026-12-25 | Not yet | `tests/hazards_test.c` passes: the wire burns whoever crosses it at a run, an explosion opens a gap, vents warn at least 1.4 s ahead and neighbours take turns, a walking player who leaves within seconds is never caught by the heat. HellForge's own model builder accepts both models, and its `build-data` accepts the data file |
+| 15b. War messages (Pre-Release Build 3) | Yes, 2026-12-25 | Not yet | Same test: once per planet, never in a mission, joined machines show the host's |
 
 ## Rulings
 
@@ -20,3 +22,6 @@
 - `modloader.log` had one Lua error (e24c4a02) nine seconds after the first offer. Its stack names only the game, its Lua library and Windows, not this mod or the two places it hooks, and it did not come back at the next three offers. Not ours as far as the log shows.
 - Build 1 never logged `SIEGE_LANDED`. Build 2 logs every landing, to see whether HellForge's landing event comes at all.
 - The timer is set in the running mission only (the HiveMind manager's countdown), so nothing shared has to be put back afterwards. The countdown's network range is widened once per session on every machine, because the host cuts the countdown to it. The mission card still says the old number of minutes.
+- **Wire, vents and heat, 2026-12-25.** HellForge has no call that asks where the ground is, so the fires are rounds dropped from above: where the first one goes off gives a section's real height. The flames are the game's own ground fire (`fire_template` on our own copies of a blast that does no damage); the burning itself is `apply_status` from the host four times a second, so it doesn't depend on how long a flame lasts. `apply_status` needs the host's Helldiver alive, so nothing burns while the host waits for a reinforcement. Any explosion clears wire, the Automatons' too.
+- To see in game: whether joined players see the flames, whether the models block movement (HellForge gives a model without a collision of its own a default body), how loud the relighting is (each section every 12 s), and whether the burning is too strong. The numbers are in `src/siege_cfg.h`.
+- "Foundry found" shows when the game generates a planet's operations. If the game does that for many planets at once, only one message shows.

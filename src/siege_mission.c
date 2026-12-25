@@ -1,9 +1,13 @@
 #include "siege_cfg.h"
+#include "siege_hazards.h"
+#include "siege_messages.h"
 #include "siege_mission.h"
 #include "siege_objectives.h"
 #include "siege_offer.h"
+#include "siege_props.h"
 #include "siege_state.h"
 #include "siege_timer.h"
+#include "siege_trial.h"
 
 /* game.dll, build 25480438: the mission manager, its level, and in the level the mission's difficulty and row. */
 #define MISSION_MANAGER 0x3326D10u
@@ -22,8 +26,14 @@ static void on_start(HfMod* mod, const HfStateEvent* event, void* user) { g_wait
 static void on_end(HfMod* mod, const HfStateEvent* event, void* user)
 {
     if (g_active) SIEGE_LOG("ENDED", "left the siege mission");
+    if (g_active && siege_objectives_won()) {
+        SIEGE_LOG("WON", "the main objectives were complete");
+        siege_messages_destroyed();
+    }
     siege_timer_stop();
     siege_objectives_stop();
+    if (g_active) siege_props_stop();
+    siege_hazards_stop();
     g_waiting = g_active = 0;
 }
 
@@ -62,6 +72,10 @@ void siege_mission_tick(void)
         SIEGE_LOG("FACTORY_LOADED", "the factory map test loaded: row %u, level %u, map shape %u (2 is a factory or city map)", row, difficulty, shape);
     else SIEGE_LOG("OTHER_MISSION", "another mission loaded: row %u, level %u, map shape %u", row, difficulty, shape);
     siege_timer_start(g_active);
-    if (g_active) siege_objectives_start();
+    if (g_active) {
+        siege_objectives_start();
+        siege_hazards_start();
+        siege_trial_start();
+    }
     if (g_active && siege_is_host()) siege_set_stage(SIEGE_APPROACH);
 }

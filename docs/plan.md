@@ -18,7 +18,7 @@
 - Offered on every Automaton planet, on that planet's own terrain, sky and weather (owner, 2026-12-24). An unused Automaton mission row holds the siege and one operation per planet offers it, as its first mission; every other mission stays as the game made it. Cyberstan offers it through one of its Megafactories.
 - Base map: an ordinary map with our fortress. The factory map becomes an option only if Pre-Release Build 2 shows that it loads on ordinary planets and the owner picks it.
 - Approach has burning wire that explosions clear, always with a way round. Courtyard has furnace vents on a readable rhythm that burn Automatons too. Heat spreads from the core during the 90-second escape, slower than a moving player.
-- War messages when a foundry appears and when it falls are an optional extra through HD2-HEF. The mod must run without HEF.
+- War messages when a foundry appears and when it falls use HellForge's own screens (`ui_open`), so HD2-HEF is not needed.
 - Gate: four charges, two on the hinge points and two on the lock points, each charge identical, each point marked, a charge attaches to marked points only; carrier death drops the charge for re-pickup; pod re-call cooldown about 3 minutes, unlimited uses, never more than four loose charges; pod callable only within a radius of the gate and never after the gate falls.
 - Shield: one-way dome, blocks fire, artillery, orbitals and eagles from outside, passes fire from inside, pods and walking players pass; drops only when both generators are destroyed; generators far tougher than the Helldivers' relay (relay durability field is 4000).
 - Mortars target only players outside the outer walls, per player, resuming if they leave again; they stop when the meltdown starts.
@@ -302,25 +302,25 @@ Verification convention (all tasks): there are no unit-test tools for in-game be
 ### Task 15a: Burning wire, furnace vents and escape heat (owner's additions)
 
 **Files:**
-- Create: `src/siege_hazards.c`, `.h`
+- Create: `src/siege_hazards.c`, `.h`; `src/siege_props.c`, `.h` (the models); `src/siege_trial.c`, `.h` (the F10 test key, goes when the fortress stands); `tools/make_models.py`; `tests/hazards_test.c`
 
 **Interfaces:**
 - Consumes: Task 5 site, Task 10 courtyard, Task 15 meltdown start.
-- Produces: `void siege_heat_start(void);` called by `siege_meltdown_start`.
+- Produces: `siege_wire_add(from, to)` and `siege_vent_add(at)` for the site to call, and `void siege_heat_start(const float core[3]);` called by `siege_meltdown_start`. All three only need positions, so they work on either base map.
 
-- [ ] **Step 1: One shared "burn everything in this area" routine**, run by the host about four times a second with HellForge's `apply_status` (`HF_STATUS_FIRE`). It treats players and Automatons alike. Check whether the finder call it needs exists in the oldest HellForge version we support (`find_entities` needs SDK 22).
-- [ ] **Step 2: Burning wire.** Belts across the approach, each made of short sections. An explosion near a section removes it for everyone. Leave at least one open way round.
-- [ ] **Step 3: Furnace vents.** Four to six in the courtyard (starting guess), on a fixed rhythm with a warning before each burst. Look at the existing `hazard_vent_01` structure first.
-- [ ] **Step 4: Escape heat.** From the meltdown's start, a burning area grows from the core to the blast radius over the 90 seconds, slower than a walking player on the way out.
-- [ ] **Step 5: Test:** wire burns, and a grenade opens a path for a second player too (`SIEGE_WIRE_OK`); a vent kills an Automaton that a player lured over it (`SIEGE_VENT_OK`); a player who runs at once is never touched by the heat, and one who waits is (`SIEGE_HEAT_OK`).
-- [ ] **Step 6: Commit.**
+- [x] **Step 1: One shared "burn everything in this area" routine**, run by the host about four times a second with HellForge's `apply_status` (`HF_STATUS_FIRE`). It treats players and Automatons alike. Check whether the finder call it needs exists in the oldest HellForge version we support (`find_entities` needs SDK 22).
+- [x] **Step 2: Burning wire.** Belts across the approach, each made of short sections. An explosion near a section removes it for everyone. Leave at least one open way round.
+- [x] **Step 3: Furnace vents.** Four to six in the courtyard (starting guess), on a fixed rhythm with a warning before each burst. Look at the existing `hazard_vent_01` structure first.
+- [x] **Step 4: Escape heat.** From the meltdown's start, a burning area grows from the core to the blast radius over the 90 seconds, slower than a walking player on the way out.
+- [ ] **Step 5: Test:** wire burns, and a grenade opens a path for a second player too (`SIEGE_BURN`, `SIEGE_WIRE_CUT`); a vent kills an Automaton that a player lured over it (`SIEGE_BURN` a vent); a player who runs at once is never touched by the heat, and one who waits is (`SIEGE_HEAT`, `SIEGE_BURN` the heat).
+- [x] **Step 6: Commit.**
 
 ### Task 15b: War messages (owner's addition, optional extra)
 
-- [ ] **Step 1: Look again for a way to show a war message with HellForge alone.** If there is none, use HD2-HEF when it is installed and skip the messages when it is not. List HEF as optional, not required, in the README.
-- [ ] **Step 2: "Foundry found"** once per planet when the squad looks at a planet that offers the siege, and **"foundry destroyed"** when the siege is won. The host decides, and every player sees the same text.
-- [ ] **Step 3: Test** with HEF, without HEF, and with a second player.
-- [ ] **Step 4: Commit.**
+- [x] **Step 1: Look again for a way to show a war message with HellForge alone.** Found: `ui_open` with an overlay screen (SDK 19).
+- [x] **Step 2: "Foundry found"** once per planet when the squad looks at a planet that offers the siege, and **"foundry destroyed"** when the siege is won. The host decides, and every player sees the same text.
+- [ ] **Step 3: Test** in game, and with a second player.
+- [x] **Step 4: Commit.**
 
 ### Task 16: Combined runs and performance (prototype 17 and combined prototypes)
 

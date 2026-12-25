@@ -28,3 +28,5 @@ New and useful for this mod:
 - `play_effect` with `HF_EFFECT_SHARED`: effects that every machine plays (Tasks 6, 14 and 15). SDK 22.
 - `add_text`: the siege's own name on the war table (Task 2). SDK 23. Without it the mission is named LAUNCH ICBM.
 - `hf_on_animation`: a game event for each animation event (Task 9).
+
+Used by Pre-Release Build 3 (Tasks 15a and 15b): `apply_status`, `spawn_projectile`, `load_package`, `ui_open` with an overlay screen, the shared table, the mod's own models and textures through `hellforge-data.json`, and the mapped calls that place a bare unit (`WorldSpawnUnit`, `UnitSetLocalPose`, `UpdateUnit`, `WorldQueueUnitsDestroy`).

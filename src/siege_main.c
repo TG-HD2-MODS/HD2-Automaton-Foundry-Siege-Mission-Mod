@@ -1,10 +1,14 @@
 #include <stddef.h>
 #include "siege_cfg.h"
+#include "siege_hazards.h"
+#include "siege_messages.h"
 #include "siege_mission.h"
 #include "siege_objectives.h"
 #include "siege_offer.h"
+#include "siege_props.h"
 #include "siege_state.h"
 #include "siege_timer.h"
+#include "siege_trial.h"
 
 /* Task 1 self-test: once the game has loaded, write a stage and a tower count and read them back. */
 static void OnLoaded(HfMod* mod, HfEvent event, void* user)
@@ -40,6 +44,10 @@ static void OnGameUpdate(HfMod* mod, float dt, void* user)
     siege_mission_tick();
     siege_timer_tick(dt);
     siege_objectives_tick(dt);
+    siege_trial_tick();
+    siege_hazards_tick(dt);
+    if (siege_active()) siege_props_tick(dt);
+    siege_messages_tick(dt);
 }
 
 HF_MOD_EXPORT int hellforge_mod_init(const HfApi* hf, HfMod* mod)
@@ -50,6 +58,8 @@ HF_MOD_EXPORT int hellforge_mod_init(const HfApi* hf, HfMod* mod)
     }
     SIEGE_LOG("BOOT", SIEGE_BUILD " loaded, SDK %u", (unsigned)hf->version);
     siege_mission_init();
+    siege_hazards_init();
+    siege_messages_init();
     hf->on(mod, HF_EVENT_GAME_LOADED, OnGameLoaded, NULL);
     if (!hf->on_game_thread(mod, OnGameUpdate, NULL)) SIEGE_LOG("BOOT_FAIL", "no game thread callback; the siege stays off");
     return 0;
